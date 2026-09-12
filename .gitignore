@@ -1,0 +1,6 @@
+# Nothing here belongs in version control.
+node_modules/
+.super-nastik/
+npm-debug.log*
+*.tgz
+.DS_Store
