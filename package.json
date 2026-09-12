@@ -1,0 +1,57 @@
+{
+  "name": "super-nastik",
+  "version": "1.0.0",
+  "description": "Super Nastik — a local terminal coding agent that lets your own model read, edit and run code in the folders you attach. Published by Nastik AI.",
+  "type": "module",
+  "bin": {
+    "super-nastik": "bin/super-nastik.js",
+    "nastik": "bin/super-nastik.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "main": "src/index.js",
+  "files": [
+    "bin/super-nastik.js",
+    "src/**/*.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/super-nastik.js",
+    "test": "node test/run.js",
+    "check": "node test/check.js",
+    "security:gate": "node test/check.js",
+    "doctor": "node bin/super-nastik.js --doctor",
+    "prepublishOnly": "node test/run.js",
+    "test:pty": "node test/pty.js",
+    "build": "node scripts/build-exe.mjs",
+    "build:portable": "node scripts/build-exe.mjs --portable-only"
+  },
+  "keywords": [
+    "cli",
+    "coding-agent",
+    "ai-agent",
+    "ollama",
+    "local-llm",
+    "openai",
+    "anthropic",
+    "terminal",
+    "developer-tools",
+    "pair-programming"
+  ],
+  "publisher": "Nastik AI",
+  "author": "Hardik <hardik@nastik.ai>",
+  "contributors": [
+    "Nastik AI"
+  ],
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "os": [
+    "win32",
+    "darwin",
+    "linux"
+  ]
+}
