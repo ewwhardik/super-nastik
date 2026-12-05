@@ -1,6 +1,23 @@
-# Nothing here belongs in version control.
+# Dependencies and package artifacts
 node_modules/
-.super-nastik/
 npm-debug.log*
 *.tgz
+
+# Local agent state and secrets
+.super-nastik/
+.env
+.env.*
+
+# Build outputs
+dist/
+app/dist/
+cli/dist/
+
+# OS and editor artifacts
 .DS_Store
+Thumbs.db
+.fuse_hidden*
+
+# Stray empty file and legacy standalone cli clone
+/cli/{}
+/super-nastik/

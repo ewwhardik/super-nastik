@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark" data-theme="retro" data-motion="full" data-accent="amber" data-cat="off">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nastik Pico</title>
+<link rel="icon" href="logo-64.png" sizes="64x64" type="image/png" />
+<link rel="apple-touch-icon" href="logo-320.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+
+<link rel="preload" as="image" href="logo-320.webp" imagesrcset="logo-320.webp" fetchpriority="high" />
+<link rel="stylesheet" href="style.css?v=20260826-5" />
+</head>
+<body class="font-body overflow-hidden">
+
+<!-- The ambience layer. Purely decorative, behind everything, and the
+     thing the panels' backdrop-filter actually has to blur. Toggled by
+     Settings → Background orbs, which writes html[data-ambience]. -->
+<div class="ambient" aria-hidden="true">
+  <span class="ambient-orb"></span>
+  <span class="ambient-orb"></span>
+  <span class="ambient-orb"></span>
+</div>
+
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar panel" id="sidebar">
+    <div class="brand">
+      <img src="logo-320.png" alt="Nastik Pico logo" class="logo-image logo-image-brand" id="brandLogo" width="320" height="320" decoding="async" />
+      <span class="brand-word font-display" aria-label="Nastik AI">
+        <span class="brand-char" style="--i:0">N</span>
+        <span class="brand-char" style="--i:1">a</span>
+        <span class="brand-char" style="--i:2">s</span>
+        <span class="brand-char" style="--i:3">t</span>
+        <span class="brand-char" style="--i:4">i</span>
+        <span class="brand-char" style="--i:5">k</span>
+        <span class="brand-space">&nbsp;</span>
+        <span class="brand-char brand-word-accent" style="--i:6">A</span>
+        <span class="brand-char brand-word-accent" style="--i:7">I</span>
+      </span>
+    </div>
+
+    <button class="new-chat-btn" id="newChatBtn">
+      <svg class="new-chat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      New conversation
+    </button>
+
+    <form class="form history-search">
+      <label for="conversationSearch">
+        <input required autocomplete="off" placeholder="search your chats" id="conversationSearch" type="search">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" class="swap-on"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"></circle><path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" class="swap-off"><path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+        </div>
+        <button type="reset" class="close-btn" aria-label="Clear conversation search">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path clip-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" fill-rule="evenodd" fill="currentColor"></path></svg>
+        </button>
+      </label>
+    </form>
+
+    <div class="conv-list" id="convList"></div>
+
+    <div class="sidebar-footer">
+      <div class="conn-status" id="connStatus">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">Checking Ollama…</span>
+      </div>
+      <button class="icon-btn" id="exportBtn" title="Export active conversation" aria-label="Export active conversation">
+        <svg class="export-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" title="Settings">
+        <svg class="settings-icon" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1.08-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.02A1.65 1.65 0 009 4.6V4.5a2 2 0 114 0v.09c0 .67.4 1.28 1 1.51h.02a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.02c.23.6.84 1 1.51 1H21a2 2 0 110 4h-.09c-.67 0-1.28.4-1.51 1z" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+    </div>
+  </aside>
+  <div class="sidebar-scrim" id="sidebarScrim" aria-hidden="true"></div>
+
+  <button class="sidebar-toggle" id="sidebarToggle" title="Hide sidebar" aria-label="Hide sidebar" aria-expanded="true" type="button">
+    <svg class="sidebar-icon-open" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.8"/></svg>
+    <svg class="sidebar-icon-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M15 4v16M10 9l-3 3 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <span class="topbar-kicker">Local chat</span>
+        <span class="topbar-status" id="topbarStatus">Ready</span>
+      </div>
+      <div class="topbar-actions">
+        <label class="cat-toggle" title="Toggle pixel cat">
+          <input type="checkbox" id="catSwitch" aria-label="Toggle pixel cat">
+          <span>Cat</span>
+        </label>
+        <!-- Beautify is the master switch over the decorative layer: the drawn
+             line down the conversation, its glow, and the drifting background
+             orbs. Off returns the page to the plain retro terminal. -->
+        <label class="cat-toggle beautify-toggle" title="Thread line, glow and background orbs — off is the plain terminal">
+          <input type="checkbox" id="beautifySwitch" aria-label="Show the thread line, its glow and the background orbs" checked>
+          <span class="beautify-spark" aria-hidden="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path class="beautify-star" d="M10 3.4l1.5 5.1 5.1 1.5-5.1 1.5L10 16.6 8.5 11.5 3.4 10l5.1-1.5z"/>
+              <circle class="beautify-mote beautify-mote-a" cx="16.4" cy="4.2" r="1.25"/>
+              <circle class="beautify-mote beautify-mote-b" cx="4.2" cy="15.8" r="1"/>
+            </svg>
+          </span>
+          <span class="beautify-word">Beautify</span>
+        </label>
+        <label class="theme-switch" title="Toggle light mode">
+          <input type="checkbox" class="theme-switch__checkbox" id="themeSwitch" aria-label="Toggle light mode">
+          <span class="theme-switch__container" aria-hidden="true">
+            <span class="theme-switch__clouds"></span>
+            <span class="theme-switch__stars-container"><svg viewBox="0 0 144 55" fill="none"><path d="M136 3c-.8 1-1.8 1.4-3 1.4 1.2.1 2.2.5 3 1.4.8-.9 1-1.9 1-3 0 1.1.2 2.1 1 3 .8-.9 1.8-1.3 3-1.4-1.2-.1-2.2-.5-3-1.4-.8.9-1 1.9-1 3 0-1.1-.2-2.1-1-3ZM34 19c-.8 1-1.8 1.4-3 1.4 1.2.1 2.2.5 3 1.4.8-.9 1-1.9-1-3 0 1.1.2 2.1 1 3 .8-.9 1.8-1.3 3-1.4-1.2-.1-2.2-.5-3-1.4-.8.9-1 1.9-1 3 0-1.1.2-2.1-1-3ZM4 33c-.8 1-1.8 1.4-3 1.4 1.2.1 2.2.5 3 1.4.8-.9 1-1.9-1-3 0 1.1.2 2.1 1 3 .8-.9 1.8-1.3 3-1.4-1.2-.1-2.2-.5-3-1.4-.8.9-1 1.9-1 3 0-1.1-.2-2.1-1-3Z" fill="currentColor"/></svg></span>
+            <span class="theme-switch__circle-container"><span class="theme-switch__sun-moon-container"><span class="theme-switch__moon"><span class="theme-switch__spot"></span><span class="theme-switch__spot"></span><span class="theme-switch__spot"></span></span></span></span>
+          </span>
+        </label>
+      </div>
+    </header>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div class="empty-state" id="emptyState">
+        <div class="hero-mark"><nastik-logo size="58" speed="0.8" shimmer="on" label="Nastik Pico"></nastik-logo></div>
+        <h1 class="font-display animate-fade-up">Ask a question.</h1>
+        <p class="animate-fade-up" style="animation-delay:60ms">Question the answer. Build something useful.</p>
+        <div class="chip-row" id="chipRow">
+          <button class="chip">Build a focused plan</button>
+          <button class="chip">Review some code</button>
+          <button class="chip">Draft something clear</button>
+          <button class="chip">Explore an idea</button>
+        </div>
+      </div>
+
+      <div class="messages" id="messages"></div>
+    </div>
+    <button class="jump-latest" id="jumpLatest" type="button" hidden title="Jump to latest message" aria-label="Jump to latest message">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Latest
+    </button>
+
+    <aside class="artifact-panel panel" id="artifactPanel" hidden aria-label="Artifact workspace">
+      <div class="artifact-head"><strong id="artifactTitle">Artifact</strong><div><button class="toolbar-btn" id="artifactFullscreen" type="button" hidden>Full screen</button><button class="toolbar-btn" id="artifactDownload" type="button">Download</button><button class="icon-btn" id="artifactClose" type="button" title="Close artifact">✕</button></div></div>
+      <div class="artifact-tabs"><button class="artifact-tab active" data-artifact-view="edit" type="button">Edit</button><button class="artifact-tab" data-artifact-view="preview" type="button">Preview</button></div>
+      <textarea id="artifactEditor" spellcheck="false"></textarea><iframe id="artifactPreview" title="Artifact preview" sandbox="allow-scripts" hidden></iframe>
+    </aside>
+    <button class="artifact-side-tab" id="artifactSideTab" type="button" hidden aria-label="Open artifact workspace">Artifact</button>
+
+    <div class="composer-wrap">
+      <div class="composer panel" id="composer">
+        <!-- Purely decorative: the moving specular highlight for the glass
+             theme. It is inert and invisible in every other theme, and app.js
+             only starts tracking the pointer once glass is actually active. -->
+        <span class="glass-specular" id="composerSpecular" aria-hidden="true"></span>
+        <input id="attachmentInput" type="file" hidden multiple accept=".txt,.md,.markdown,.rst,.tex,.rtf,.doc,.docx,.odt,.js,.jsx,.mjs,.cjs,.ts,.tsx,.py,.pyw,.ipynb,.java,.kt,.kts,.c,.h,.cpp,.hpp,.cc,.cs,.go,.rs,.rb,.php,.swift,.dart,.lua,.r,.R,.pl,.pm,.ex,.exs,.fs,.fsx,.m,.mm,.asm,.s,.sql,.sh,.bash,.zsh,.fish,.ps1,.bat,.cmd,.html,.htm,.css,.scss,.sass,.less,.xml,.svg,.vue,.svelte,.json,.jsonl,.yaml,.yml,.toml,.ini,.cfg,.conf,.env,.gitignore,.dockerfile,.dockerignore,.makefile,.gradle,.groovy,.graphql,.gql,.proto,.properties,.editorconfig,.csv,.tsv,.log,.pdf,text/*,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        <input id="skillInput" type="file" hidden multiple accept=".md,text/markdown" />
+        <div class="attachment-strip" id="attachmentStrip" hidden></div>
+        <textarea id="input" placeholder="Message Nastik Pico…" rows="1"></textarea>
+
+        <div class="composer-toolbar">
+          <div class="composer-left">
+            <div class="skill-picker">
+              <button class="attach-btn skill-btn" id="skillBtn" type="button" title="Open skills" aria-label="Open skills" aria-expanded="false">+</button>
+              <div class="skill-menu" id="skillMenu" hidden>
+                <div class="skill-menu-title">Skills</div>
+                <button type="button" data-skill-action="upload"><strong>Upload a skill</strong><small>Add a Skills.md file from your computer</small></button>
+                <div class="skill-submenu-wrap">
+                  <button type="button" data-skill-action="built-in" aria-expanded="false"><strong>Built-in skills <span class="skill-chevron">›</span></strong><small>Ready-to-use specialist instructions</small></button>
+                  <div class="skill-submenu" hidden>
+                    <button type="button" data-premade-skill="agent"><strong>Agent</strong><small>Structured tool use and task execution</small></button>
+                    <button type="button" data-premade-skill="finance"><strong>Finance Data</strong><small>Financial modeling, valuation, and analysis</small></button>
+                    <button type="button" data-premade-skill="coding"><strong>Coding</strong><small>Debug, implement, and validate changes</small></button>
+                    <button type="button" data-premade-skill="writing"><strong>Writing</strong><small>Clear, polished, audience-aware drafts</small></button>
+                    <button type="button" data-premade-skill="research"><strong>Research</strong><small>Evidence, sources, and uncertainty</small></button>
+                    <button type="button" data-premade-skill="visualization"><strong>Data Visualization</strong><small>Tables, charts, and honest patterns</small></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button class="attach-btn" id="attachBtn" type="button" title="Attach files" aria-label="Attach files"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m20 11.5-8.7 8.7a5 5 0 0 1-7.1-7.1l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Attach</span></button>
+          </div>
+          <div class="composer-right">
+            <div class="model-picker">
+              <button class="toolbar-btn model-btn" id="modelBtn" type="button" title="Select model">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7-6.3-4.6L5.7 21l2.3-7-6-4.6h7.6L12 2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                <span id="modelName">nastik-pico:base</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="model-dropdown" id="modelDropdown"></div>
+            </div>
+
+            <div class="response-picker" id="responsePicker">
+              <button class="toolbar-btn response-mode-btn" id="responseModeBtn" type="button" aria-expanded="false" title="Choose response mode">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a7 7 0 1 0 7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <span id="responseModeLabel">Thinking</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+              <div class="response-menu" id="responseMenu" hidden>
+                <div class="response-menu-title">Response modes</div>
+                <label class="think-chip" id="thinkToggle" title="Show model reasoning before the answer">
+              <input type="checkbox" id="thinkInput" />
+              <span class="think-chip-ui">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10c.6.6 1 1.4 1 2.2V16h6v-.8c0-.8.4-1.6 1-2.2A6 6 0 0012 3z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                Thinking
+              </span>
+              </label>
+            <label class="think-chip" id="fastAnswerToggle" title="Prioritize the fastest concise answer">
+              <input type="checkbox" id="fastAnswerInput" />
+              <span class="think-chip-ui">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 8-12h-6l1-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                Fast answer
+              </span>
+              </label>
+              </div>
+            </div>
+            <div class="response-picker" id="researchPicker">
+              <button class="toolbar-btn response-mode-btn research-mode-btn" id="researchModeBtn" type="button" aria-expanded="false" title="Choose research mode">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <span id="researchModeLabel">Research off</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+              <div class="response-menu" id="researchMenu" hidden>
+                <div class="response-menu-title">Research modes</div>
+                <label class="think-chip" id="webSearchToggle" title="Search the web and give the results to the model">
+                  <input type="checkbox" id="webSearchInput" />
+                  <span class="think-chip-ui">Web search</span>
+                </label>
+                <label class="think-chip" id="researchToggle" title="Fetch extra page content for deeper research">
+                  <input type="checkbox" id="researchInput" />
+                  <span class="think-chip-ui">Deep research</span>
+                </label>
+              </div>
+            </div>
+            <label class="think-chip agent-standalone" id="agentToggle" title="Plan, act, observe, and verify with tools">
+              <input type="checkbox" id="agentInput" />
+              <span class="think-chip-ui"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 8v8l8 5 8-5V8l-8-5Z M8 10h8M8 14h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Agent</span></span>
+            </label>
+            <div class="tool-picker" id="toolPicker">
+              <div class="tool-picker-row">
+                <label class="think-chip" id="toolsToggle" title="Let the model use selected tools">
+                  <input type="checkbox" id="toolsInput" />
+                  <span class="think-chip-ui">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.7 6.3 3-3 3 3-3 3M17.7 6.3l-7.4 7.4M6.5 10.5l7 7M4 20l3.5-.5L19 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>Tools</span>
+                  </span>
+                </label>
+                <button class="tool-picker-btn" id="toolPickerBtn" type="button" aria-label="Choose tools" aria-expanded="false" title="Choose tools">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="tool-menu" id="toolMenu" hidden>
+                <div class="tool-menu-head"><strong>Available tools <small id="toolCount">All tools</small></strong><label><input type="checkbox" id="toolSelectAll" /> All</label></div>
+                <div class="tool-options" id="toolOptions"></div>
+              </div>
+            </div>
+            <span class="context-meter" id="contextMeter" title="Approximate context usage">0 / 8192</span>
+            <button class="stop-btn" id="stopBtn" hidden title="Stop generating" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+            <button class="send-btn" id="sendBtn" title="Send" type="button">
+              <span class="send-light" aria-hidden="true"></span>
+              <span class="send-gradient-layer" style="animation-delay:0s;animation-duration:25s" aria-hidden="true"></span>
+              <span class="send-gradient-layer" style="animation-delay:.15s;animation-duration:15.9s" aria-hidden="true"></span>
+              <span class="send-gradient-layer" style="animation-delay:.53s;animation-duration:26.4s" aria-hidden="true"></span>
+              <svg class="send-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="disclaimer">Nastik Pico - Hardik Dash.</p>
+    </div>
+  </main>
+</div>
+
+<aside class="cat-widget" id="catWidget" aria-label="Interactive pixel cat">
+  <div class="cat-scene" id="catScene" role="button" tabindex="0" aria-label="Pixel cat, click to interact">
+    <div class="cat-zzz" aria-hidden="true">Z<span>Z</span><span>Z</span></div>
+    <svg viewBox="0 0 140 120" aria-hidden="true">
+      <g class="cat-body">
+        <path d="M29 92C10 84 12 60 32 56c-10 10-10 26 4 34Z" fill="#b98249" stroke="#232323" stroke-width="2.4"/>
+        <ellipse cx="72" cy="88" rx="48" ry="27" fill="#cf9a63" stroke="#232323" stroke-width="2.4"/>
+        <ellipse cx="73" cy="90" rx="29" ry="25" fill="#fff" stroke="#232323" stroke-width="2.2"/>
+        <ellipse class="cat-paw" cx="50" cy="106" rx="9" ry="8" fill="#fff" stroke="#232323" stroke-width="2.2"/>
+        <ellipse class="cat-paw cat-paw-right" cx="96" cy="106" rx="9" ry="8" fill="#fff" stroke="#232323" stroke-width="2.2"/>
+        <path class="cat-ear" d="M46 42 37 14l25 18ZM98 42l9-28-25 18Z" fill="#cf9a63" stroke="#232323" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="m47 36-5-15 15 10Zm50 0 5-15-15 10Z" fill="#f6bcd0"/>
+        <circle cx="72" cy="56" r="36" fill="#cf9a63" stroke="#232323" stroke-width="2.4"/>
+        <ellipse cx="72" cy="62" rx="26" ry="29" fill="#fff" stroke="#232323" stroke-width="2.2"/>
+        <g class="cat-eyes-open"><ellipse cx="61" cy="57" rx="7.5" ry="9" fill="#fff" stroke="#232323" stroke-width="2"/><ellipse cx="83" cy="57" rx="7.5" ry="9" fill="#fff" stroke="#232323" stroke-width="2"/><ellipse cx="62" cy="58" rx="3.8" ry="5" fill="#232323"/><ellipse cx="84" cy="58" rx="3.8" ry="5" fill="#232323"/></g>
+        <g class="cat-eyes-closed" fill="none" stroke="#232323" stroke-width="2.4" stroke-linecap="round"><path d="M55 58q7 7 14 0"/><path d="M89 58q-7 7-14 0"/></g>
+        <path d="M69 68h6l-3 4Z" fill="#2a2a2a"/><path class="cat-mouth" d="M72 72q-6 6-12 2m12-2q6 6 12 2" fill="none" stroke="#232323" stroke-width="2" stroke-linecap="round"/>
+        <g stroke="#232323" stroke-width="1.5" stroke-linecap="round" opacity=".55"><path d="m43 60-26-4m26 10-26 2m58-8 26-4m-26 10 26 2"/></g>
+      </g>
+    </svg>
+    <div class="cat-bubble" id="catBubble" aria-live="polite"></div>
+  </div>
+  <span class="cat-hint" id="catHint">tap the cat</span>
+</aside>
+
+<div class="modal-backdrop skill-confirm-backdrop" id="skillConfirmBackdrop" hidden>
+  <div class="modal panel skill-confirm" role="dialog" aria-modal="true" aria-labelledby="skillConfirmTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="skillConfirmTitle" class="font-display">Install skill?</h2>
+        <p class="modal-sub" id="skillConfirmText">This skill will be available in the current conversation.</p>
+      </div>
+    </div>
+    <div class="skill-confirm-actions">
+      <button class="toolbar-btn" id="skillConfirmCancel" type="button">Cancel</button>
+      <button class="skill-install-btn" id="skillConfirmInstall" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Install skill</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS MODAL ===================== -->
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal panel animate-scale-in" role="dialog" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="settingsTitle" class="font-display">Settings</h2>
+        <p class="modal-sub">Model behaviour and interface look</p>
+      </div>
+      <button class="icon-btn" id="closeSettings" type="button">✕</button>
+    </div>
+
+    <div class="settings-tabs" role="tablist">
+      <button class="settings-tab active" data-tab="model" type="button">Model</button>
+      <button class="settings-tab" data-tab="advanced" type="button">Advanced</button>
+      <button class="settings-tab" data-tab="design" type="button">Design</button>
+      <button class="settings-tab" data-tab="debug" type="button">Debug</button>
+      <button class="settings-tab" data-tab="data" type="button">Data</button>
+    </div>
+
+    <div class="settings-panel active" data-panel="model">
+      <label class="field">
+        <span>System prompt override</span>
+        <textarea id="systemPromptInput" rows="3" placeholder="Leave blank to use the identity baked into your Modelfile"></textarea>
+      </label>
+
+      <label class="field">
+        <span>Temperature <output id="tempOut">0.7</output></span>
+        <input type="range" id="tempInput" min="0" max="1.5" step="0.05" value="0.7" />
+      </label>
+
+      <label class="field">
+        <span>Server address</span>
+        <input type="text" id="serverAddrInput" value="http://localhost:3000" />
+      </label>
+
+      <label class="field">
+        <span>Ollama keep-alive</span>
+        <input type="text" id="keepAliveInput" value="5m" placeholder="e.g. 5m, 0, -1" />
+        <small class="field-hint">How long Ollama keeps the model loaded. Use <code>0</code> to unload immediately, <code>-1</code> to keep forever.</small>
+      </label>
+    </div>
+
+    <div class="settings-panel" data-panel="advanced">
+      <p class="settings-note">These map directly to Ollama <code>options</code> on every chat request.</p>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Top P <output id="topPOut">0.9</output></span>
+          <input type="range" id="topPInput" min="0" max="1" step="0.05" value="0.9" />
+        </label>
+        <label class="field">
+          <span>Top K <output id="topKOut">40</output></span>
+          <input type="range" id="topKInput" min="0" max="100" step="1" value="40" />
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Context size <output id="numCtxOut">8192</output></span>
+          <input type="number" id="numCtxInput" min="8192" step="512" value="8192" />
+        </label>
+        <label class="field">
+          <span>Max tokens <output id="numPredictOut">-1</output></span>
+          <input type="number" id="numPredictInput" min="-1" step="1" value="-1" />
+          <small class="field-hint">-1 = unlimited</small>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Repeat penalty <output id="repeatPenaltyOut">1.1</output></span>
+          <input type="range" id="repeatPenaltyInput" min="0.8" max="1.5" step="0.05" value="1.1" />
+        </label>
+        <label class="field">
+          <span>Seed</span>
+          <input type="number" id="seedInput" placeholder="random" />
+          <small class="field-hint">Blank = random each run</small>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Stop sequences</span>
+        <input type="text" id="stopInput" placeholder="e.g. User:, ###" />
+        <small class="field-hint">Comma-separated. Generation stops when any match.</small>
+      </label>
+
+      <label class="toggle-field" style="margin-bottom: 16px;">
+        <input type="checkbox" id="streamThinkFallbackInput" checked />
+        <span>Recover answer if model only returns thinking</span>
+      </label>
+    </div>
+
+    <div class="settings-panel" data-panel="design">
+      <div class="field">
+        <span>Colour mode</span>
+        <div class="segmented" id="modeOptions">
+          <button type="button" data-mode="dark">Dark</button>
+          <button type="button" data-mode="light">Light</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Visual style</span>
+        <div class="option-grid" id="themeOptions">
+          <button type="button" class="option-card" data-theme="glass">
+            <span class="option-preview preview-glass"></span>
+            <strong>Glass</strong>
+            <small>Frosted glassmorphism</small>
+          </button>
+          <button type="button" class="option-card" data-theme="neo">
+            <span class="option-preview preview-neo"></span>
+            <strong>Soft neo</strong>
+            <small>Neumorphic depth</small>
+          </button>
+          <button type="button" class="option-card" data-theme="flat">
+            <span class="option-preview preview-flat"></span>
+            <strong>Flat</strong>
+            <small>Clean minimal</small>
+          </button>
+          <button type="button" class="option-card" data-theme="retro">
+            <span class="option-preview preview-retro"></span>
+            <strong>Retro terminal</strong>
+            <small>Amber phosphor utility</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Accent colour</span>
+        <div class="accent-row" id="accentOptions">
+          <button type="button" class="accent-swatch" data-accent="violet" style="--swatch:#8b7cf8" title="Violet"></button>
+          <button type="button" class="accent-swatch" data-accent="teal" style="--swatch:#2dd4bf" title="Teal"></button>
+          <button type="button" class="accent-swatch" data-accent="amber" style="--swatch:#f59e0b" title="Amber"></button>
+          <button type="button" class="accent-swatch" data-accent="rose" style="--swatch:#fb7185" title="Rose"></button>
+          <button type="button" class="accent-swatch" data-accent="sky" style="--swatch:#38bdf8" title="Sky"></button>
+          <button type="button" class="accent-swatch" data-accent="lime" style="--swatch:#a3e635" title="Lime"></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Motion</span>
+        <div class="segmented" id="motionOptions">
+          <button type="button" data-motion="off">Off</button>
+          <button type="button" data-motion="subtle">Subtle</button>
+          <button type="button" data-motion="full">Full</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Chat layout</span>
+        <div class="segmented" id="layoutOptions">
+          <button type="button" data-layout="split">Two-sided</button>
+          <button type="button" data-layout="stack">Stacked</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Beautify <small>the thread line down the conversation, its glow, and the background orbs</small></span>
+        <div class="segmented" id="threadOptions">
+          <button type="button" data-thread="on">On</button>
+          <button type="button" data-thread="off">Off</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label class="toggle-field">
+          <input type="checkbox" id="avatarsInput" checked />
+          <span>Label your turns</span>
+        </label>
+        <label class="toggle-field">
+          <input type="checkbox" id="ambienceInput" checked />
+          <span>Background orbs</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>UI scale <output id="scaleOut">100%</output></span>
+        <input type="range" id="scaleInput" min="90" max="115" step="5" value="100" />
+      </label>
+    </div>
+
+    <div class="settings-panel" data-panel="data">
+      <p class="settings-note">Conversations stay in this browser only. Clearing removes local history — not your Ollama models.</p>
+      <button class="danger-btn" id="clearAllBtn" type="button">Delete all conversations</button>
+    </div>
+
+    <div class="settings-panel" data-panel="debug">
+      <p class="settings-note">Local request telemetry for troubleshooting. System prompts are redacted from snapshots.</p>
+      <div id="debugPanel"></div>
+      <div class="debug-actions">
+        <button class="toolbar-btn" id="debugCopyBtn" type="button">Copy snapshot</button>
+        <button class="toolbar-btn" id="debugClearBtn" type="button">Clear</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--
+  Only the two libraries needed to paint the first answer load up front.
+  pdf.js, mammoth, highlight.js and mermaid are pulled in on first use by
+  loadLibrary() in app.js, which keeps roughly 2 MB off the critical path.
+-->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+<script defer src="nastik-logo.js?v=20260826-1"></script>
+<script defer src="app.js?v=20260826-5"></script>
+</body>
+</html>

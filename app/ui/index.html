@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Super Nastik</title>
+<link rel="icon" href="logo-64.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell" id="shell">
+
+  <header class="chrome" id="chrome">
+    <button class="rails" id="railToggle" type="button" title="Show or hide the session rail" aria-pressed="true" aria-expanded="true" aria-controls="rail">
+      <span class="bars" aria-hidden="true"></span>
+    </button>
+    <div class="brand">
+      <span class="logo sm" id="brandLogo" role="img" aria-label="Nastik AI">
+        <span class="stage" aria-hidden="true">
+          <span class="glow"></span>
+          <span class="layer outer"></span>
+          <span class="layer mid"></span>
+          <span class="layer core"></span>
+          <span class="sweep"></span>
+        </span>
+      </span>
+      <span class="wordmark">
+        <span class="name" id="product">Super Nastik</span>
+        <small class="by" id="productBy">by Nastik AI</small>
+      </span>
+    </div>
+    <button class="folder" id="folder" type="button" title="Choose another folder">
+      <span id="folderName">no folder</span>
+    </button>
+    <div class="chips" id="chips"></div>
+    <button class="ghost" id="panelToggle" type="button" title="Show or hide the side panel" aria-expanded="true" aria-controls="panel">Panel</button>
+  </header>
+
+  <main class="body">
+
+    <aside class="rail" id="rail">
+      <div class="card" id="sessionCard">
+        <h2>Session</h2>
+        <div class="quick">
+          <button id="railNew" type="button" title="Clear the transcript and start again">New</button>
+          <button id="railFolder" type="button" title="Attach another folder">Add folder</button>
+        </div>
+        <ul class="folders" id="folderList"></ul>
+        <p class="fine" id="railFolderNote">No folder is attached yet.</p>
+      </div>
+      <div class="card" id="recentCard" hidden>
+        <h2>Recent folders</h2>
+        <ul class="folders lanes" id="railRecent"></ul>
+      </div>
+      <div class="card" id="railCommandsCard">
+        <h2>Commands</h2>
+        <p class="fine">Type <code>/</code> in the prompt for the full list.</p>
+        <div class="quick" id="quick"></div>
+      </div>
+      <div class="card tight" id="aboutCard">
+        <h2>About</h2>
+        <p class="tagline" id="aboutTagline"></p>
+        <div class="links" id="aboutLinks">
+          <button class="link" id="aboutSite" type="button" hidden></button>
+          <button class="link" id="aboutContact" type="button" hidden></button>
+        </div>
+        <details class="more" id="aboutMore">
+          <summary id="aboutMoreLabel">What this is</summary>
+          <p class="fine" id="aboutText"></p>
+          <ul class="family" id="aboutFamily"></ul>
+        </details>
+        <p class="credit" id="credit">Built by Nastik AI</p>
+        <p class="fine licence" id="aboutLicence"></p>
+      </div>
+    </aside>
+
+    <section class="stream" id="stream" aria-label="Conversation">
+      <div class="welcome" id="welcome">
+        <span class="logo lg" id="welcomeLogo" role="img" aria-label="Nastik AI">
+          <span class="stage" aria-hidden="true">
+            <span class="glow"></span>
+            <span class="layer outer"></span>
+            <span class="layer mid"></span>
+            <span class="layer core"></span>
+            <span class="sweep"></span>
+          </span>
+        </span>
+        <h1>Super Nastik</h1>
+        <p class="kicker" id="welcomeTagline">A local terminal coding agent for your own models.</p>
+        <p id="welcomeAbout">Choose a folder and it can read, edit and run the code inside it.</p>
+        <button class="primary" id="welcomeChoose" type="button">Choose a folder</button>
+        <ul class="recent" id="recent"></ul>
+        <p class="fine" id="welcomePrivacy">Nothing leaves this machine except the calls to the model you configured.</p>
+      </div>
+      <div class="blocks" id="blocks"></div>
+      <div class="phase" id="phase" hidden><span class="dot"></span><span id="phaseText">thinking</span></div>
+      <p class="sr-only" id="liveStatus" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <aside class="panel" id="panel">
+      <div class="card" id="vitalsCard">
+        <h2>This session</h2>
+        <dl class="dials" id="dials"></dl>
+        <p class="held" id="held" hidden></p>
+      </div>
+      <div class="card" id="filesCard" hidden>
+        <h2>Files touched</h2>
+        <ul class="files" id="fileRail"></ul>
+        <p class="fine" id="railNote">Nothing has been changed yet.</p>
+      </div>
+      <div class="card" id="securityCard">
+        <h2>Security</h2>
+        <button class="toggle" id="hackToggle" type="button" aria-pressed="false">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="what">Hack mode</span>
+          <small id="hackState">off</small>
+        </button>
+        <p class="fine">Hack mode swaps in the audit tools and an offensive briefing. Nothing reaches a host until you type its name.</p>
+        <label class="field" for="auditTarget"><span>Live target</span>
+          <input id="auditTarget" type="text" aria-label="Live audit target" placeholder="empty reads code only" spellcheck="false" autocomplete="off">
+        </label>
+        <div class="field pair">
+          <label for="auditSeverity"><span>Report from</span>
+            <select id="auditSeverity"></select>
+          </label>
+          <label class="tick" for="auditDeep"><input id="auditDeep" type="checkbox"><span>Deep</span></label>
+        </div>
+        <label class="field" for="auditProfile"><span>Threat model</span>
+          <select id="auditProfile"><option value="general">General</option><option value="api">API</option><option value="web">Web</option><option value="cli">CLI</option><option value="worker">Worker</option><option value="container">Container</option><option value="library">Library</option></select>
+        </label>
+        <label class="tick wide" for="auditBaseline"><input id="auditBaseline" type="checkbox"><span>Save this run as the approved baseline</span></label>
+        <label class="tick wide" for="auditReview"><input id="auditReview" type="checkbox"><span>Have the model read every lead and write the report</span></label>
+        <div class="quick">
+          <button id="auditRun" type="button">Audit</button>
+          <button id="rangeRun" type="button">Range</button>
+          <button id="threatRun" type="button">Threats</button>
+          <button id="depsRun" type="button">Deps</button>
+          <button id="complianceRun" type="button">OWASP</button>
+        </div>
+        <p class="fine" id="securityNote">Nothing audited yet.</p>
+        <div class="security-summary" id="securitySummary" aria-live="polite">No audit snapshot yet.</div>
+      </div>
+      <div class="card" id="featuresCard">
+        <h2>Carried over</h2>
+        <ul class="features" id="features"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="compose">
+    <div class="suggest" id="suggest" hidden></div>
+    <div class="row">
+      <textarea id="input" rows="1" aria-label="Message to Super Nastik" placeholder="Ask for a change, or type / for a command" spellcheck="false" autocomplete="off" disabled></textarea>
+      <button class="primary" id="go" type="button" disabled>Send</button>
+      <button class="danger" id="halt" type="button" hidden>Stop</button>
+    </div>
+    <div class="bar" id="bar">
+      <div class="menu" id="modelMenu">
+        <button class="pick" id="modelBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Choose the model this session talks to">
+          <span class="tag">model</span>
+          <span class="val" id="modelName">not loaded</span>
+        </button>
+        <div class="sheet" id="modelSheet" hidden>
+          <p class="fine" id="modelNote">Asking the provider what it has.</p>
+          <div class="list" id="modelList"></div>
+        </div>
+      </div>
+      <div class="menu" id="modeMenu">
+        <button class="pick" id="modeBtn" type="button" aria-haspopup="true" aria-expanded="false" title="How much the agent may do without asking">
+          <span class="tag">mode</span>
+          <span class="val" id="modeName">ask</span>
+        </button>
+        <div class="sheet" id="modeSheet" hidden>
+          <div class="list" id="modeList"></div>
+        </div>
+      </div>
+      <div class="menu" id="themeMenu">
+        <button class="pick" id="themeBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Palette, shared with the terminal">
+          <span class="tag">theme</span>
+          <span class="val" id="themeName">nastik</span>
+        </button>
+        <div class="sheet" id="themeSheet" hidden>
+          <div class="list" id="themeList"></div>
+        </div>
+      </div>
+      <button class="switch" id="thinkToggle" type="button" aria-pressed="false" title="Stream the model's reasoning as it arrives">
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+        <span class="what">Thinking</span>
+        <small id="thinkState">off</small>
+      </button>
+      <div class="hint" id="hint">Enter sends. Shift+Enter makes a new line.</div>
+    </div>
+  </footer>
+
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="ask" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <span class="risk" id="askRisk">exec</span>
+    <h2 id="askTitle">Allow this?</h2>
+    <div class="diff" id="askDiff" hidden></div>
+    <pre class="detail" id="askDetail"></pre>
+    <div class="buttons">
+      <button class="primary" id="askOnce" type="button">Allow once</button>
+      <button class="ghost" id="askAlways" type="button">Always allow</button>
+      <button class="danger" id="askDeny" type="button">Refuse</button>
+    </div>
+    <p class="fine">Refusing is reported to the model as a refusal; it does not end the turn.</p>
+  </div>
+</div>
+
+<div class="scrim" id="hostScrim" hidden>
+  <div class="ask" role="dialog" aria-modal="true" aria-labelledby="hostTitle">
+    <span class="risk live">live target</span>
+    <h2 id="hostTitle">Authorize a real probe</h2>
+    <p class="fine">Probing sends real requests to a real host. Only continue if you own it, or hold written permission to test it.</p>
+    <p class="target" id="hostTarget"></p>
+    <input class="typed" id="hostTyped" type="text" aria-label="Type the hostname to authorize" aria-describedby="hostTitle" placeholder="type the hostname" spellcheck="false" autocomplete="off">
+    <div class="buttons">
+      <button class="danger" id="hostAllow" type="button">Authorize the probe</button>
+      <button class="ghost" id="hostSkip" type="button">Read the code only</button>
+    </div>
+    <p class="fine">Anything that is not the hostname exactly leaves the audit reading code, which is also what closing this window does.</p>
+  </div>
+</div>
+
+<!-- The liquid-chrome warp the mark is filtered through. It lives here rather than in the
+     stylesheet because a displacement map is an SVG filter and CSS has no equivalent; it is
+     defined once and both instances of the logo point at it. -->
+<svg class="filters" aria-hidden="true" focusable="false">
+  <filter id="chrome" x="-16%" y="-16%" width="132%" height="132%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011 0.017" numOctaves="2" seed="7" result="noise">
+      <animate attributeName="baseFrequency" dur="9s" values="0.010 0.016;0.016 0.010;0.010 0.016" repeatCount="indefinite"></animate>
+    </feTurbulence>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+  </filter>
+</svg>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

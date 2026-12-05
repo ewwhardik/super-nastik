@@ -1,0 +1,54 @@
+{
+  "name": "super-nastik-app",
+  "productName": "Super Nastik",
+  "version": "1.0.0",
+  "description": "The Super Nastik coding agent in a window. The same core as the CLI, drawn properly. Published by Nastik AI.",
+  "type": "module",
+  "main": "src/main.js",
+  "author": "Hardik <hardik@nastik.ai>",
+  "publisher": "Nastik AI",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "check": "node scripts/check.js",
+    "live": "node scripts/live.js",
+    "verify": "node scripts/check.js && node scripts/live.js",
+    "dist": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "43.4.1",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "ai.nastik.supernastik",
+    "productName": "Super Nastik",
+    "copyright": "Copyright (c) Nastik AI",
+    "files": [
+      "src/**/*",
+      "ui/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../cli/src",
+        "to": "cli/src"
+      },
+      {
+        "from": "../cli/package.json",
+        "to": "cli/package.json"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

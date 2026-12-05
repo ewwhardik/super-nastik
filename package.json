@@ -1,57 +1,18 @@
 {
-  "name": "super-nastik",
+  "name": "nastik-ai",
   "version": "1.0.0",
-  "description": "Super Nastik — a local terminal coding agent that lets your own model read, edit and run code in the folders you attach. Published by Nastik AI.",
-  "type": "module",
-  "bin": {
-    "super-nastik": "bin/super-nastik.js",
-    "nastik": "bin/super-nastik.js"
-  },
-  "exports": {
-    ".": "./src/index.js"
-  },
-  "main": "src/index.js",
-  "files": [
-    "bin/super-nastik.js",
-    "src/**/*.js",
-    "README.md",
-    "LICENSE"
-  ],
+  "private": true,
+  "description": "Nastik AI workspace checks",
   "scripts": {
-    "start": "node bin/super-nastik.js",
-    "test": "node test/run.js",
-    "check": "node test/check.js",
-    "security:gate": "node test/check.js",
-    "doctor": "node bin/super-nastik.js --doctor",
-    "prepublishOnly": "node test/run.js",
-    "test:pty": "node test/pty.js",
-    "build": "node scripts/build-exe.mjs",
-    "build:portable": "node scripts/build-exe.mjs --portable-only"
+    "check": "npm run check:cli && npm run check:app && npm run check:web && npm run check:server",
+    "test": "npm run test:cli && npm run check:app && npm run check:web && npm run check:server",
+    "check:cli": "npm --prefix cli run check",
+    "test:cli": "npm --prefix cli test",
+    "check:app": "npm --prefix app run check",
+    "check:web": "node tools/check-frontend.mjs",
+    "check:server": "node --check server/server.js"
   },
-  "keywords": [
-    "cli",
-    "coding-agent",
-    "ai-agent",
-    "ollama",
-    "local-llm",
-    "openai",
-    "anthropic",
-    "terminal",
-    "developer-tools",
-    "pair-programming"
-  ],
-  "publisher": "Nastik AI",
-  "author": "Hardik <hardik@nastik.ai>",
-  "contributors": [
-    "Nastik AI"
-  ],
-  "license": "Apache-2.0",
   "engines": {
     "node": ">=18.17"
-  },
-  "os": [
-    "win32",
-    "darwin",
-    "linux"
-  ]
+  }
 }

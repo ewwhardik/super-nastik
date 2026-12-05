@@ -1,0 +1,2418 @@
+/* Super Nastik in a window.
+ *
+ * Every colour here comes from the palette the terminal already uses: `core.js` turns the
+ * chosen theme's RGB triples into custom properties and sets them on the root element, so
+ * switching theme with /theme repaints the window too. The values below are the nastik theme
+ * written out longhand, and they are only ever seen for the instant before the real ones land.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg: rgb(11 14 16);
+  --surface: rgb(18 22 23);
+  --border: rgb(54 61 59);
+  --text: rgb(238 233 220);
+  --accent: rgb(216 173 85);
+  --ok: rgb(143 191 107);
+  --err: rgb(224 112 90);
+  --info: rgb(122 171 178);
+  --plum: rgb(189 93 232);
+
+  /* Derived, so a theme only has to supply the nine above. */
+  --dim: color-mix(in srgb, var(--text) 62%, var(--bg));
+  --faint: color-mix(in srgb, var(--text) 34%, var(--bg));
+  --hair: color-mix(in srgb, var(--border) 60%, var(--bg));
+  --lift: color-mix(in srgb, var(--surface) 88%, var(--text));
+  --glow: color-mix(in srgb, var(--accent) 18%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--surface) 86%, transparent);
+  --glass-edge: color-mix(in srgb, var(--text) 16%, var(--hair));
+  --glass-highlight: color-mix(in srgb, var(--text) 12%, transparent);
+  --glass-shadow: 0 18px 42px rgb(0 0 0 / 0.18);
+  --glass-blur: 18px;
+
+  --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  /* Two radii and no more. The window sits beside a terminal, and a terminal has corners: the
+   * large one is for a panel or a card, the small one for anything the size of a word. Nothing
+   * here is rounder than 9px, which is the line where a control stops looking like a control. */
+  --round: 9px;
+  --tight: 4px;
+  --gap: 14px;
+  --rail: 300px;
+  --lane: 272px;
+}
+
+* { box-sizing: border-box; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 34%),
+    radial-gradient(circle at 88% 100%, color-mix(in srgb, var(--info) 6%, transparent), transparent 38%),
+    var(--bg);
+  color: var(--text);
+  font: 400 14.5px/1.6 var(--sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+code, pre, .mono { font-family: var(--mono); }
+
+/* The whole window is one grid: a thin chrome strip, the work, and the prompt. Only the
+ * middle row scrolls, so the prompt never walks off the bottom of a long session. */
+.shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+/* ---- chrome ---------------------------------------------------------------------------- */
+
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hair);
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface) 70%, var(--bg)));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+}
+
+/* The mark: a filled ring, which is the same shape the terminal draws beside the prompt. */
+.mark {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle at 50% 50%, var(--accent) 0 32%, transparent 33%);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+.brand .name {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+/* The folder button is the most important control in the chrome: an agent with the wrong
+ * folder open is an agent editing the wrong project, so it is always legible and always
+ * one click from being changed. */
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 34ch;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--dim);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.folder::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+  flex: none;
+}
+
+.folder.live::before { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+
+.folder:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.folder span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.chip b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chip.mode-yolo { border-color: var(--err); color: var(--err); }
+.chip.mode-yolo b { color: var(--err); }
+.chip.mode-auto b { color: var(--accent); }
+.chip.spend b { color: var(--ok); }
+
+/* The context meter is drawn as a filled track behind its own label, so one glance answers
+ * "how much room is left" without reading a number. */
+.chip.window {
+  position: relative;
+  overflow: hidden;
+}
+
+.chip.window::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  transition: width 400ms ease;
+}
+
+.chip.window.hot::before { background: color-mix(in srgb, var(--err) 26%, transparent); }
+.chip.window > * { position: relative; }
+
+.ghost, .primary, .danger {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+  color: var(--dim);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease, transform 90ms ease;
+}
+
+.ghost:hover { color: var(--text); border-color: var(--accent); }
+
+.primary {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.primary:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+
+.danger {
+  border-color: color-mix(in srgb, var(--err) 60%, var(--border));
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+  color: var(--err);
+}
+
+.danger:hover { background: color-mix(in srgb, var(--err) 24%, transparent); }
+
+.primary:active, .danger:active, .ghost:active { transform: translateY(1px); }
+
+.primary:disabled, .danger:disabled, .ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- body and transcript --------------------------------------------------------------- */
+
+/* Three columns: the session on the left, the conversation in the middle, what this session is
+ * costing on the right. Either side can go — the rail to the hamburger in the chrome, the panel to
+ * the Panel button — and the conversation takes the room back, because the conversation is the
+ * thing the window is for. */
+.body {
+  display: grid;
+  grid-template-columns: var(--lane) minmax(0, 1fr) var(--rail);
+  min-height: 0;
+}
+
+.body.solo { grid-template-columns: var(--lane) minmax(0, 1fr); }
+.body.solo .panel { display: none; }
+.body.norail { grid-template-columns: minmax(0, 1fr) var(--rail); }
+.body.norail .rail { display: none; }
+.body.norail.solo { grid-template-columns: minmax(0, 1fr); }
+
+.stream {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 26px 30px 8px;
+  scroll-behavior: smooth;
+  /* The one borrowed thing from a CRT: a horizontal comb so faint you read it as texture rather
+   * than as lines. It is painted on the scroll port, not on the content, so it holds still while
+   * the transcript moves — scanlines that scroll are a novelty, and this has to be liveable. */
+  background-image: linear-gradient(rgba(255, 255, 255, 0.014) 1px, transparent 1px);
+  background-size: 100% 4px;
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 78ch;
+  margin: 0 auto;
+}
+
+/* Every scrollable region gets the same slim bar: the default one is a light-grey slab that
+ * looks broken against a dark surface. */
+.stream::-webkit-scrollbar, .panel::-webkit-scrollbar, .rail::-webkit-scrollbar, .detail::-webkit-scrollbar,
+.suggest::-webkit-scrollbar, .sheet::-webkit-scrollbar, pre::-webkit-scrollbar, textarea::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.stream::-webkit-scrollbar-thumb, .panel::-webkit-scrollbar-thumb, .rail::-webkit-scrollbar-thumb,
+.detail::-webkit-scrollbar-thumb, .suggest::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb,
+pre::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--border);
+  background-clip: content-box;
+}
+
+.stream::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: content-box; }
+.stream::-webkit-scrollbar-track { background: transparent; }
+
+.welcome {
+  max-width: 56ch;
+  margin: min(12vh, 110px) auto 0;
+  text-align: center;
+  animation: rise 380ms ease both;
+}
+
+.welcome[hidden] { display: none; }
+
+.welcome h1 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  background: linear-gradient(100deg, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome p {
+  margin: 0 0 20px;
+  color: var(--dim);
+}
+
+.recent {
+  list-style: none;
+  margin: 22px 0 26px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.recent button {
+  width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 9px 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--dim);
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent button:hover { color: var(--text); border-color: var(--accent); }
+
+.fine {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* A block is one contribution to the transcript. What you typed sits to the right in a card of
+ * its own so the conversation has a shape you can skim; what the agent said, and everything it
+ * ran, stays flush to the left margin at full measure, because that is the part you actually
+ * read. No bubbles on either side: this is still a work log, and a work log has straight edges. */
+.block {
+  animation: rise 240ms ease both;
+}
+
+.block > .who {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.block.you {
+  align-self: flex-end;
+  max-width: min(62ch, 100%);
+  padding: 9px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--hair));
+  border-left: 2px solid var(--accent);
+  border-radius: var(--tight);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.block.you .said {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.block.you > .who { color: var(--accent); }
+
+.block.prose {
+  padding-left: 13px;
+  border-left: 1px solid var(--hair);
+}
+
+.block.error.block.error {
+  background: color-mix(in srgb, var(--err) 9%, var(--glass-fill-strong));
+}
+
+.block.notice.block.notice {
+  background: color-mix(in srgb, var(--info) 8%, var(--glass-fill-strong));
+}
+
+.block.prose > .who { color: var(--info); }
+.block.prose .said > *:first-child { margin-top: 0; }
+.block.prose .said > *:last-child { margin-bottom: 0; }
+
+.block.error, .block.notice {
+  border-radius: var(--round);
+  border: 1px solid var(--hair);
+  padding: 11px 14px;
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.block.error {
+  border-color: color-mix(in srgb, var(--err) 50%, var(--border));
+  background: color-mix(in srgb, var(--err) 9%, transparent);
+  color: var(--err);
+}
+
+.block.notice {
+  background: color-mix(in srgb, var(--info) 8%, transparent);
+  border-color: color-mix(in srgb, var(--info) 40%, var(--border));
+  color: var(--info);
+}
+
+/* Tool output is folded away by default. It is the bulk of a long session and almost never
+ * the part the user is reading, but it has to stay one click away or the agent is a black box. */
+.tool {
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+  overflow: hidden;
+}
+
+.tool > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--dim);
+  list-style: none;
+  user-select: none;
+}
+
+.tool > summary::-webkit-details-marker { display: none; }
+
+.tool > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 5px solid var(--faint);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 160ms ease;
+}
+
+.tool[open] > summary::before { transform: rotate(90deg) translateX(1px); }
+.tool > summary:hover { color: var(--text); }
+.tool > summary .lines { margin-left: auto; color: var(--faint); font-size: 11px; }
+
+.tool pre {
+  margin: 0;
+  padding: 2px 14px 12px;
+  max-height: 22em;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- prose from the model -------------------------------------------------------------- */
+
+.said h1, .said h2, .said h3 {
+  margin: 22px 0 8px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.said h1 { font-size: 19px; }
+.said h2 { font-size: 17px; }
+.said h3 { font-size: 15px; color: var(--accent); }
+
+.said p { margin: 0 0 12px; }
+.said ul, .said ol { margin: 0 0 12px; padding-left: 22px; }
+.said li { margin: 3px 0; }
+.said li::marker { color: var(--accent); }
+
+.said a { color: var(--info); text-decoration: none; border-bottom: 1px solid var(--hair); }
+.said a:hover { border-bottom-color: var(--info); }
+
+.said code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  font-size: 0.9em;
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+}
+
+.said pre {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--bg) 60%, var(--surface));
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.said pre code {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-size: inherit;
+}
+
+.said blockquote {
+  margin: 0 0 12px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--border);
+  color: var(--dim);
+}
+
+.said hr {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  margin: 18px 0;
+}
+
+.said table {
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 13px;
+  display: block;
+  overflow-x: auto;
+}
+
+.said th, .said td {
+  border: 1px solid var(--hair);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.said th { background: var(--surface); font-weight: 600; }
+
+/* The phase line sits at the bottom of the transcript while a turn runs. It is the only
+ * moving thing on the screen, which is what makes it readable as "working". */
+.phase {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 78ch;
+  margin: 18px auto 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.phase[hidden] { display: none; }
+
+.phase .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.15s ease-in-out infinite;
+}
+
+/* ---- side panel ------------------------------------------------------------------------ */
+
+.panel {
+  border-left: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  overflow-y: auto;
+  padding: 18px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.card {
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: var(--surface);
+  padding: 13px 14px;
+}
+
+.card h2 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.dials {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  font-size: 12.5px;
+}
+
+.dials dt { color: var(--dim); }
+
+.dials dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--mono);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.held {
+  margin: 11px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+  font-size: 12px;
+  color: var(--info);
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.quick button {
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+  padding: 4px 9px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.quick button:hover { color: var(--accent); border-color: var(--accent); }
+
+.features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.features li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--dim);
+}
+
+.features li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--faint);
+}
+
+.features li.on { color: var(--text); }
+.features li.on::before { background: var(--ok); box-shadow: 0 0 5px var(--ok); }
+.features li small { margin-left: auto; color: var(--faint); font-family: var(--mono); font-size: 11px; }
+
+/* ---- the prompt ------------------------------------------------------------------------- */
+
+.compose {
+  position: relative;
+  border-top: 1px solid var(--hair);
+  background: linear-gradient(color-mix(in srgb, var(--surface) 70%, var(--bg)), var(--surface));
+  padding: 12px 30px 10px;
+}
+
+.compose .row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 78ch;
+  margin: 0 auto;
+}
+
+.compose textarea {
+  flex: 1 1 auto;
+  min-height: 44px;
+  max-height: 40vh;
+  resize: none;
+  border: 1px solid var(--border);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--bg) 75%, var(--surface));
+  padding: 11px 14px;
+  line-height: 1.55;
+  overflow-y: auto;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.compose textarea::placeholder { color: var(--faint); }
+
+.compose textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+.compose textarea:disabled { opacity: 0.5; }
+
+.compose .primary, .compose .danger { height: 44px; flex: none; }
+
+.hint {
+  max-width: 78ch;
+  margin: 7px auto 0;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+/* The command list rises out of the prompt rather than dropping over the transcript, so the
+ * work stays visible while you pick. */
+.suggest {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: calc(100% - 8px);
+  max-width: 78ch;
+  margin: 0 auto;
+  max-height: 44vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--surface) 96%, var(--bg));
+  box-shadow: 0 18px 42px rgb(0 0 0 / 0.5);
+  padding: 5px;
+  animation: rise 140ms ease both;
+}
+
+.suggest[hidden] { display: none; }
+
+.suggest button {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  padding: 6px 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--dim);
+}
+
+.suggest button .cmd {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--accent);
+  flex: none;
+  min-width: 12ch;
+}
+
+.suggest button .why {
+  font-size: 12px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggest button.pick { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.suggest button.pick .why { color: var(--dim); }
+
+/* ---- the approval dialog ---------------------------------------------------------------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(3px);
+  animation: fade 140ms ease both;
+  z-index: 10;
+}
+
+.scrim[hidden] { display: none; }
+
+.ask {
+  width: min(680px, 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 20px 22px 18px;
+  box-shadow: 0 26px 70px rgb(0 0 0 / 0.6);
+  animation: rise 200ms ease both;
+}
+
+.ask .risk {
+  display: inline-block;
+  margin-bottom: 9px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--err) 55%, var(--border));
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--err);
+}
+
+.ask .risk.read { border-color: color-mix(in srgb, var(--info) 55%, var(--border)); color: var(--info); }
+
+.ask h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ask .detail {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--bg) 65%, var(--surface));
+  max-height: 40vh;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.ask .buttons {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 11px;
+}
+
+@media (max-width: 520px) {
+  .ask .buttons { flex-wrap: wrap; }
+  .ask .buttons .danger { margin-left: 0; }
+  .ask .buttons button { flex: 1 1 9rem; }
+}
+
+.ask .buttons .danger { margin-left: auto; }
+
+/* ---- the security card ------------------------------------------------------------------- */
+
+/* Hack mode is a posture, not a cosmetic setting, so the card says so while it is on: the lamp
+ * lights, the border warms, and the state is spelled out in words next to the switch. */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+  padding: 7px 10px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.toggle:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+.toggle:disabled { cursor: default; opacity: 0.55; }
+
+.toggle .lamp {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--faint);
+}
+
+.toggle small {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.toggle.on {
+  border-color: color-mix(in srgb, var(--err) 55%, var(--border));
+  color: var(--text);
+  background: color-mix(in srgb, var(--err) 9%, var(--surface));
+}
+
+.toggle.on .lamp { background: var(--err); box-shadow: 0 0 6px var(--err); }
+.toggle.on small { color: var(--err); }
+
+.card.hot { border-color: color-mix(in srgb, var(--err) 40%, var(--hair)); }
+
+.security-summary {
+  margin-top: 10px;
+  border-top: 1px solid var(--hair);
+  padding-top: 8px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.field {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.field > span { display: block; margin-bottom: 4px; }
+
+.field input[type="text"], .field select {
+  width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 65%, var(--surface));
+  padding: 5px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+
+.field input[type="text"]:focus-visible, .field select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.field.pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.field.pair > label { flex: 1; }
+.field.pair > label:not(.tick) > span { display: block; margin-bottom: 4px; }
+
+.field .tick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 5px;
+  cursor: pointer;
+}
+
+.field .tick input { accent-color: var(--accent); }
+
+/* ---- a report in the transcript ----------------------------------------------------------- */
+
+/* The audit and the range arrive as objects rather than columns of text, so they are drawn as
+ * elements: a headline, a tally, the causes worth fixing once, and then the findings, each one
+ * folded away until it is wanted. */
+.block.report {
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+  padding: 13px 15px 14px;
+  animation: rise 220ms ease both;
+}
+
+.block.report > .who { color: var(--err); }
+.block.range > .who { color: var(--info); }
+
+.block.report h3 {
+  margin: 2px 0 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.block.report h4 {
+  margin: 14px 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.block.report .fine { margin: 6px 0 0; }
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.pill b { font-weight: 600; }
+
+/* The severity ladder, in one place. Critical is the only rung that fills, because a wall of
+ * filled pills would tell the eye nothing. */
+.pill.sev-critical {
+  border-color: var(--err);
+  background: color-mix(in srgb, var(--err) 22%, transparent);
+  color: var(--text);
+}
+
+.pill.sev-high { border-color: color-mix(in srgb, var(--err) 60%, var(--border)); color: var(--err); }
+.pill.sev-medium { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); color: var(--accent); }
+.pill.sev-low { border-color: color-mix(in srgb, var(--info) 50%, var(--border)); color: var(--info); }
+.pill.sev-info { color: var(--faint); }
+.pill.clean { border-color: color-mix(in srgb, var(--ok) 50%, var(--border)); color: var(--ok); }
+
+.causes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.causes li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--accent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+  font-size: 12.5px;
+}
+
+.causes li .label { color: var(--text); }
+.causes li small { color: var(--faint); font-family: var(--mono); font-size: 11px; }
+
+.causes li p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.finding {
+  border: 1px solid var(--hair);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+}
+
+.finding > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+  list-style: none;
+}
+
+.finding > summary::-webkit-details-marker { display: none; }
+.finding[open] > summary { border-bottom: 1px solid var(--hair); }
+.finding > summary .title { color: var(--text); }
+
+.finding > summary code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finding > summary .sure {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.finding .body {
+  margin: 0;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  font-size: 12.5px;
+}
+
+.finding .body dt {
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding-top: 1px;
+}
+
+.finding .body dd { margin: 0; color: var(--dim); overflow-wrap: anywhere; }
+
+.finding .snip, .finding .evidence {
+  margin: 0 12px 11px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text);
+  overflow-x: auto;
+}
+
+.finding .snip { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.finding .evidence {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--dim);
+}
+
+.how { margin-top: 12px; }
+
+.how > summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--faint);
+  font-family: var(--mono);
+}
+
+.how ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0 0 0 11px;
+  border-left: 1px solid var(--hair);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.how ul b { color: var(--text); font-weight: 600; margin-right: 6px; font-family: var(--mono); font-size: 11px; }
+.how ul li.adapt { color: var(--accent); }
+.how ul li.bad { color: var(--err); }
+
+/* ---- the range scoreboard ----------------------------------------------------------------- */
+
+/* The detection rate is the number the whole range exists to produce, so it gets a bar of its
+ * own. It reads as a warning until it is high, because a scanner that finds most of what it
+ * planted is a scanner that is still missing some. */
+.meter {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.meter::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.meter.good { border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); }
+.meter.good::before { background: color-mix(in srgb, var(--ok) 20%, transparent); }
+
+.meter > * { position: relative; }
+.meter b { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+.specimens {
+  list-style: none;
+  margin: 11px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.specimens li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 40%, var(--surface));
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.specimens li .lamp {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--faint);
+}
+
+.specimens li.ok .lamp { background: var(--ok); }
+.specimens li.shaky .lamp { background: var(--accent); }
+.specimens li.missed .lamp { background: var(--err); box-shadow: 0 0 5px var(--err); }
+.specimens li.ok .label { color: var(--text); }
+.specimens li code { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+
+.specimens li small {
+  grid-column: 2 / -1;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.specimens li p {
+  grid-column: 2 / -1;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--err);
+}
+
+/* ---- authorizing a live target -------------------------------------------------------------- */
+
+/* A live probe is the one thing this product does that reaches off the machine, so it is not
+ * granted by a click: the hostname has to be typed, and the typed text is judged in the core. */
+.ask .risk.live {
+  border-color: var(--err);
+  background: color-mix(in srgb, var(--err) 18%, transparent);
+  color: var(--text);
+}
+
+.ask .target {
+  margin: 10px 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--err);
+  overflow-wrap: anywhere;
+}
+
+.ask .typed {
+  width: 100%;
+  margin-bottom: 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  padding: 9px 12px;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.ask .typed:focus-visible { outline: none; border-color: var(--err); }
+
+/* ---- a tool call, live ------------------------------------------------------------------- */
+
+/* One card per call, from the moment it starts. It is the same element throughout: the running
+ * state is a class, not a second card, so nothing in the transcript moves when a tool finishes
+ * and the reader's eye stays where it was. Folded by default for the same reason the terminal
+ * folds its blocks — output is the bulk of a long session and rarely the part being read. */
+.call {
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+  overflow: hidden;
+  animation: rise 220ms ease both;
+}
+
+.call > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--dim);
+  list-style: none;
+  user-select: none;
+}
+
+.call > summary::-webkit-details-marker { display: none; }
+.call > summary:hover { color: var(--text); }
+.call:not(:has(.out > *)) > summary { cursor: default; }
+
+/* The state of the call, in one nine-pixel dot: a pulsing ring while it runs, then a filled
+ * dot in the colour of the outcome. Colour is never the only signal — the words beside it say
+ * the same thing — but it is the one a reader picks up without looking. */
+.call > summary .tick {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--faint);
+}
+
+.call.running > summary .tick {
+  border-color: var(--accent);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+.call.went > summary .tick { border-color: var(--ok); background: var(--ok); }
+.call.broke > summary .tick { border-color: var(--err); background: var(--err); }
+
+.call > summary .risk {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.call.risk-write > summary .risk { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); color: var(--accent); }
+.call.risk-exec > summary .risk { border-color: color-mix(in srgb, var(--err) 50%, var(--border)); color: var(--err); }
+
+.call > summary .what {
+  flex: none;
+  color: var(--text);
+}
+
+/* The path or the command: the part of a call actually being trusted, so it gets the room that
+ * is left and is cut with an ellipsis rather than wrapping the row onto two lines. */
+.call > summary .target {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+
+.call > summary .step {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.call > summary .took {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.call > summary .took.bad { color: var(--err); }
+.call.running > summary .took { color: var(--accent); }
+
+.call .out > pre {
+  margin: 0;
+  padding: 2px 14px 4px;
+  max-height: 22em;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.call .out > .fine {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.call .out pre .c { color: var(--faint); font-style: italic; }
+.call .out pre .s { color: var(--ok); }
+.call .out pre .n { color: var(--plum); }
+.call .out pre .k { color: var(--info); }
+
+/* ---- the diff in an approval ------------------------------------------------------------- */
+
+/* A write is judged on this, so it is the widest thing in the dialog and the added and removed
+ * lines are told apart three ways: a sign, a tint and a left edge. Tint alone would be no use
+ * to a reader who cannot separate the two colours. */
+.ask .diff {
+  margin: 0 0 12px;
+  max-height: min(48vh, 26em);
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ask .diff .hunk {
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--surface) 80%, var(--bg));
+  border-top: 1px solid var(--hair);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.ask .diff .hunk:first-child { border-top: none; }
+
+.ask .diff .line {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 0 0;
+  border-left: 2px solid transparent;
+}
+
+.ask .diff .no {
+  flex: none;
+  width: 5ch;
+  padding-left: 8px;
+  text-align: right;
+  color: var(--faint);
+  user-select: none;
+}
+
+.ask .diff .sign {
+  flex: none;
+  width: 1ch;
+  color: var(--faint);
+  user-select: none;
+}
+
+.ask .diff .code {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--dim);
+}
+
+.ask .diff .in {
+  border-left-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+.ask .diff .in .sign, .ask .diff .in .code { color: var(--ok); }
+
+.ask .diff .out {
+  border-left-color: var(--err);
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+}
+
+.ask .diff .out .sign, .ask .diff .out .code { color: var(--err); }
+
+/* ---- the files this session touched ------------------------------------------------------ */
+
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 15em;
+  overflow: auto;
+}
+
+.files .row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  border-bottom: 1px solid transparent;
+  animation: rise 200ms ease both;
+}
+
+.files .row .name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+
+.files .row.wrote .name { color: var(--text); }
+
+.files .row .edits {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.files .row.wrote .edits { color: var(--accent); }
+
+/* ---- the session rail --------------------------------------------------------------------- */
+
+/* The hamburger. Three lines is a convention worth keeping even in a window with one rail: it is
+ * the only control in the chrome whose job is to give the transcript more room. */
+.rails {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--hair);
+  border-radius: var(--tight);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.bars, .bars::before, .bars::after {
+  display: block;
+  width: 12px;
+  height: 1px;
+  background: var(--dim);
+  transition: background 140ms ease, width 140ms ease;
+}
+
+.bars { position: relative; }
+.bars::before, .bars::after { content: ""; position: absolute; left: 0; }
+.bars::before { top: -4px; }
+.bars::after { top: 4px; }
+
+.rails:hover { border-color: var(--accent); }
+.rails:hover .bars, .rails:hover .bars::before, .rails:hover .bars::after { background: var(--accent); }
+.rails[aria-pressed="false"] .bars::before, .rails[aria-pressed="false"] .bars::after { width: 8px; }
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 13px 20px;
+  border-right: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--surface) 50%, var(--bg));
+}
+
+.rail .card { background: color-mix(in srgb, var(--surface) 78%, var(--bg)); }
+.rail .fine { margin: 8px 0 0; }
+.rail code {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 11.5px;
+}
+
+
+/* ---- the mark ---------------------------------------------------------------------------- */
+
+/* The company mark: the real artwork, shipped beside this file, layered three times and masked
+ * into a ring, a middle band and a core so each part can turn at its own rate. The stack sits on
+ * a plate that tumbles slightly in perspective, and a conic highlight sweeps across it through
+ * the same image as a mask, which is what makes it read as metal rather than as a spinning PNG.
+ * The theme still reaches it: the glow behind it and the tint over it are both var(--accent). */
+.logo {
+  --size: 26px;
+  --spin: 1;
+  --art: url("logo-320.webp");
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  perspective: 1400px;
+  line-height: 0;
+}
+
+.logo.sm { --size: 26px; }
+.logo.lg { --size: 92px; }
+
+.logo .layer,
+.logo .glow,
+.logo .sweep {
+  position: absolute;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.logo .layer {
+  inset: 0;
+  background-image: var(--art);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.logo .stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  filter: url(#chrome);
+  animation: tumble calc(10s / var(--spin)) ease-in-out infinite;
+}
+
+.logo .layer.outer {
+  mask-image: radial-gradient(circle at center, transparent 0 46%, #000 52%, #000 100%);
+  filter: drop-shadow(0 0 calc(var(--size) * 0.09) var(--glow));
+  animation: turn calc(14s / var(--spin)) linear infinite, swell calc(3.2s / var(--spin)) ease-in-out infinite;
+}
+
+.logo .layer.mid {
+  mask-image: radial-gradient(circle at center, transparent 0 20%, #000 26%, #000 50%, transparent 56%);
+  animation: turn calc(9s / var(--spin)) linear infinite reverse, swell calc(3.2s / var(--spin)) ease-in-out infinite reverse;
+}
+
+.logo .layer.core {
+  mask-image: radial-gradient(circle at center, #000 0 22%, transparent 30%);
+  filter: drop-shadow(0 0 calc(var(--size) * 0.06) var(--glow));
+  animation: turn calc(5s / var(--spin)) linear infinite, throb calc(2.4s / var(--spin)) ease-in-out infinite;
+}
+
+.logo .sweep {
+  inset: -18%;
+  background: conic-gradient(from 0deg, transparent 0 68deg, color-mix(in srgb, var(--accent) 30%, #fff) 90deg, transparent 112deg);
+  mask-image: var(--art);
+  mask-size: 62% 62%;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: sweep calc(3.6s / var(--spin)) linear infinite;
+}
+
+.logo .glow {
+  inset: 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 70%);
+  z-index: -1;
+  animation: halo calc(3s / var(--spin)) ease-in-out infinite;
+}
+
+/* While a turn is running the mark speeds up, which is the one place in the window where motion
+ * carries information rather than decoration: it is the same signal as the phase dot. */
+.logo.busy { --spin: 1.9; }
+
+/* The filter host is markup the page needs and nobody should see. Zero height rather than
+ * display:none, because a filter inside a hidden subtree is not applied in every engine. */
+.filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.wordmark {
+  display: grid;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.wordmark .by {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+}
+
+.kicker {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+
+/* ---- folders, family, links ---------------------------------------------------------------- */
+
+/* One list shape for both: the folders attached now, which are facts and not buttons, and the ones
+ * opened before, which are. A path is shown in full underneath its own last segment, because two
+ * projects with a folder called `src` are the normal case and the leaf alone cannot tell them apart. */
+.folders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.folders li { min-width: 0; }
+
+.folders .row, .lane {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--tight);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.folders .row::before, .lane::before {
+  content: "";
+  grid-row: 1;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--ok);
+  transform: translateY(-1px);
+}
+
+.lane::before { background: var(--faint); }
+.folders .leaf, .lane .leaf { grid-column: 2; color: var(--text); }
+.folders .path, .lane .path {
+  grid-column: 2;
+  font-size: 10.5px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane {
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.lane:hover {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.lane:hover::before { background: var(--accent); }
+
+/* What else the company makes. Two lines each, the name in the accent and the sentence under it,
+ * so the About card says what Nastik AI is rather than only what this program is. */
+.family {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.family li {
+  display: grid;
+  gap: 1px;
+  padding-left: 9px;
+  border-left: 1px solid var(--hair);
+}
+
+.family b {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.family span {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.link {
+  padding: 3px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--info);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.link[hidden] { display: none; }
+.link:hover { border-color: var(--info); color: var(--text); }
+
+.licence {
+  margin-top: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.01em;
+  color: var(--faint);
+}
+
+/* The About card is the one card in the rail that says nothing about this session, so it earns the
+ * least room: the tagline, two links and the attribution stay in view, and the paragraph explaining
+ * what the program is folds away behind a line you can open. Nothing is dropped — a product with no
+ * attribution on screen is not finished — it is only ranked below the work. */
+.card.tight {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+.card.tight .links { margin-top: 9px; }
+
+.more {
+  margin-top: 10px;
+  border-top: 1px solid var(--hair);
+  padding-top: 8px;
+}
+
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+  cursor: pointer;
+  list-style: none;
+  transition: color 140ms ease;
+}
+
+.more > summary::-webkit-details-marker { display: none; }
+
+.more > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid currentColor;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  transition: transform 160ms ease;
+}
+
+.more[open] > summary::before { transform: rotate(90deg) translateX(1px); }
+.more > summary:hover { color: var(--dim); }
+.more .family { margin-top: 9px; }
+
+/* ---- the composer bar --------------------------------------------------------------------- */
+
+/* Under the prompt, the four things that change what the next turn will be: which model answers,
+ * how much it may do without asking, the palette, and whether its reasoning is shown. They live
+ * here rather than in a settings window because all four are decisions you make mid-conversation,
+ * and every one of them is the same setting the terminal's /model, /mode, /theme and /thinking set. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px auto 0;
+  max-width: 78ch;
+  width: 100%;
+}
+
+.menu { position: relative; }
+
+/* Scoped to the bar on purpose. A highlighted row in the slash-command list is also `.pick`, and
+ * it is a different thing that happens to share a word; keeping the two apart is cheaper than
+ * renaming one of them and hoping every reference moved with it. */
+.bar .pick, .bar .switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--hair);
+  border-radius: var(--tight);
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--dim);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.bar .pick:hover, .bar .switch:hover { border-color: var(--accent); color: var(--text); }
+.bar .pick:disabled, .bar .switch:disabled { opacity: 0.45; cursor: default; }
+.bar .pick:disabled:hover, .bar .switch:disabled:hover { border-color: var(--hair); color: var(--dim); }
+
+.bar .pick .tag, .bar .switch .what {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.bar .pick .val {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.bar .pick[aria-expanded="true"] { border-color: var(--accent); color: var(--text); }
+
+/* The sheet opens upward, because the bar it belongs to is already at the bottom of the window and
+ * a list that opened downward would fall off the screen. It is anchored to its own .menu rather
+ * than to the viewport, so the three of them never need to know about each other's positions. */
+.sheet {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 232px;
+  max-width: 340px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--surface) 92%, var(--text));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.44);
+  animation: rise 140ms ease both;
+}
+
+.sheet[hidden] { display: none; }
+.sheet .fine { margin: 0 4px 7px; font-size: 11px; }
+
+.list { display: flex; flex-direction: column; gap: 2px; }
+.list .fine { margin: 4px; }
+
+/* One row per choice. The current one is marked twice over — a filled bar down its left edge and
+ * the accent on its name — because a menu that says which model is live using colour alone says
+ * nothing to a reader who cannot see that colour. */
+.list .row {
+  display: grid;
+  grid-template-columns: 2px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 9px 6px 0;
+  border: 0;
+  border-radius: var(--tight);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--dim);
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.list .row::before {
+  content: "";
+  align-self: stretch;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.list .row:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); }
+.list .row:hover::before { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.list .row.on { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.list .row.on::before { background: var(--accent); }
+.list .row.on .what { color: var(--accent); }
+
+.list .row .what {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list .row small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--faint);
+}
+
+/* Thinking is a switch rather than a checkbox because it is not a setting you fill in on a form,
+ * it is a tap you open and close while the conversation runs. The knob moves and the word next to
+ * it changes at the same time, so the state is readable without reading the colour. */
+.bar .switch .track {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.bar .switch .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.bar .switch[aria-pressed="true"] { border-color: color-mix(in srgb, var(--info) 60%, var(--hair)); color: var(--text); }
+.bar .switch[aria-pressed="true"] .track { border-color: var(--info); background: color-mix(in srgb, var(--info) 26%, transparent); }
+.bar .switch[aria-pressed="true"] .knob { transform: translateX(10px); background: var(--info); }
+.bar .switch[aria-pressed="true"] .what { color: var(--info); }
+.bar .switch small { color: var(--faint); }
+.bar .switch[aria-pressed="true"] small { color: var(--info); }
+
+/* A model that never reports its reasoning leaves the switch usable — the next model loaded might
+ * — but there is no honesty in a control that looks live and shows nothing, so it is dimmed and
+ * the tooltip says which model has nothing to show. */
+.bar .switch.idle { opacity: 0.62; }
+.bar .switch.idle:hover { opacity: 1; }
+
+/* The one tick in the security card that needs a whole sentence beside it, so it gets its own row
+ * under the pair above rather than being squeezed in next to the severity select. */
+.tick.wide {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.tick.wide input { flex: none; margin-top: 2px; accent-color: var(--accent); }
+.tick.wide:hover { color: var(--text); }
+
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* The one animation that runs for as long as a tool does. It is a ring drawing attention to
+ * itself and nothing else moves with it, so a long call reads as working rather than as stuck. */
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 var(--glow); opacity: 0.55; }
+  50% { box-shadow: 0 0 0 4px var(--glow); opacity: 1; }
+}
+
+/* The mark's five moving parts. Nothing here travels far: the plate leans a few degrees, the
+ * rings turn at three unrelated rates so they never line up twice, and the highlight crosses the
+ * face once every few seconds. Slow enough to read as an instrument idling, not as loading. */
+@keyframes sweep {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tumble {
+  0%, 100% { transform: rotateX(0deg) rotateY(0deg); }
+  25% { transform: rotateX(6deg) rotateY(-8deg); }
+  50% { transform: rotateX(-4deg) rotateY(6deg); }
+  75% { transform: rotateX(5deg) rotateY(9deg); }
+}
+
+@keyframes swell {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.045; }
+}
+
+@keyframes throb {
+  0%, 100% { scale: 0.93; opacity: 0.92; }
+  50% { scale: 1.11; opacity: 1; }
+}
+
+@keyframes halo {
+  0%, 100% { transform: scale(0.9); opacity: 0.5; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .phase .dot { opacity: 1; }
+  /* A running call still has to look different from a finished one when nothing is allowed to
+   * move, so the ring it would have pulsed with is simply left on. */
+  .call.running > summary .tick { opacity: 1; box-shadow: 0 0 0 3px var(--glow); }
+  /* Motion off parks the mark on a legible frame rather than removing its parts: the plate is
+   * square to the viewer, the warp filter is dropped because a displacement map cannot be stilled
+   * from CSS, the rings hold their places, and the highlight stays where it can still be seen. */
+  .logo .stage {
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+  .logo .layer.outer,
+  .logo .layer.mid,
+  .logo .layer.core,
+  .logo .glow {
+    animation: none;
+    scale: 1;
+    opacity: 1;
+  }
+  .logo .sweep { animation: none; opacity: 0.4; }
+}
+
+/* ---- code colours and the credit line ---------------------------------------------------- */
+
+/* Fenced code is coloured by the small scanner in markdown.js. Four classes is enough to make
+ * a snippet readable; a full grammar per language would be a dependency, and the renderer
+ * deliberately has none. */
+.said pre .c { color: var(--faint); font-style: italic; }
+.said pre .s { color: var(--ok); }
+.said pre .n { color: var(--plum); }
+.said pre .k { color: var(--info); }
+
+.credit {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--hair);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+/* The fold's text arrives as paragraphs separated by blank lines, written into one element rather
+ * than built as several, so the blank lines have to be honoured. Its own single newlines were
+ * already joined away in the renderer, so nothing here can produce a ragged column. */
+#aboutText {
+  margin: 8px 0 0;
+  white-space: pre-line;
+}
+
+/* Output from a slash command is already laid out in columns by the CLI, so it is shown as
+ * written instead of being run through the markdown renderer. */
+.block.plain .said {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+/* ---- small windows and big ones ---------------------------------------------------------- */
+
+/* The app has to be usable in a quarter-screen window beside an editor, so things leave in the
+ * order of how little you lose by losing them: the session rail first, since everything on it is
+ * either already on screen or one keystroke away, then the panel, then the chrome's decoration,
+ * then the chips. The transcript and the prompt are never sacrificed. */
+@media (max-width: 1320px) {
+  .body, .body.norail { grid-template-columns: minmax(0, 1fr) var(--rail); }
+  .body.solo, .body.norail.solo { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  /* Asked for by name, so it comes back and takes its width from the conversation. */
+  .body.railed { grid-template-columns: var(--lane) minmax(0, 1fr) var(--rail); }
+  .body.railed.solo { grid-template-columns: var(--lane) minmax(0, 1fr); }
+  .body.railed .rail { display: flex; }
+}
+
+@media (max-width: 1120px) {
+  .body, .body.norail, .body.solo, .body.norail.solo, .body.railed, .body.railed.solo { grid-template-columns: minmax(0, 1fr); }
+  .panel { display: none; }
+  /* One of the two, never both: at this width there is only room for the conversation and one
+   * column beside it, so whichever was asked for last is the one that gets the room. */
+  .body.railed .rail { display: flex; }
+  .body.wide { grid-template-columns: minmax(0, 1fr) var(--rail); }
+  .body.wide .rail { display: none; }
+  .body.wide .panel { display: flex; }
+}
+
+@media (max-width: 860px) {
+  .stream { padding: 18px 18px 6px; }
+  .compose { padding: 10px 18px 8px; }
+  .suggest { left: 18px; right: 18px; }
+  .chrome { padding: 8px 12px; gap: 9px; }
+  .folder { max-width: 22ch; }
+  /* Four controls and a hint do not fit on one line here, so the bar wraps and the hint goes. */
+  .bar { flex-wrap: wrap; }
+  .hint { display: none; }
+}
+
+@media (max-width: 700px) {
+  .chip.spend, .chip.messages { display: none; }
+  .brand .name { display: none; }
+  .bar .pick .val { max-width: 12ch; }
+}
+
+@media (max-height: 560px) {
+  .welcome { margin-top: 18px; }
+  .welcome h1 { font-size: 23px; }
+  .recent { margin: 14px 0 16px; }
+  .hint { display: none; }
+  .sheet { max-height: 60vh; }
+}
+
+/* On a large display the measure grows a little rather than the text drifting apart from
+ * the panel it belongs to. */
+@media (min-width: 1700px) {
+  :root { --rail: 340px; --lane: 312px; }
+  .blocks, .phase, .compose .row, .hint, .suggest, .bar { max-width: 92ch; }
+}
+
+/* ---- shared glass surfaces ---------------------------------------------------------------
+ * Glass is used as depth, not decoration: opaque enough for text contrast, blurred only on
+ * surfaces that sit above the scrolling canvas, and disabled when the browser cannot support it.
+ * The narrow highlight keeps every surface readable without adding a second nested card. */
+.chrome,
+.panel,
+.rail,
+.compose {
+  background: var(--glass-fill);
+  border-color: var(--glass-edge);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.12);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.12);
+}
+
+.chrome {
+  box-shadow: 0 1px 0 var(--glass-highlight), 0 12px 30px rgb(0 0 0 / 0.12);
+}
+
+.panel,
+.rail {
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.card,
+.block.report,
+.tool,
+.block.error,
+.block.notice,
+.recent button,
+.ask,
+.sheet {
+  position: relative;
+  overflow: hidden;
+  background: var(--glass-fill-strong);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.card::before,
+.block.report::before,
+.tool::before,
+.ask::before,
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+  pointer-events: none;
+}
+
+.block.you {
+  background: color-mix(in srgb, var(--accent) 10%, var(--glass-fill));
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--glass-edge));
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.12), inset 0 1px 0 color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.block.prose {
+  padding: 12px 15px;
+  border: 1px solid var(--glass-edge);
+  border-left: 2px solid var(--info);
+  border-radius: var(--round);
+  background: color-mix(in srgb, var(--glass-fill) 82%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.ghost,
+.primary,
+.danger,
+.toggle,
+.pick,
+.switch,
+.folder,
+.rails,
+.quick button,
+.field input[type="text"],
+.field select,
+.ask .detail {
+  background: color-mix(in srgb, var(--glass-fill) 82%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.ghost:hover,
+.primary:hover,
+.danger:hover,
+.toggle:hover:not(:disabled),
+.folder:hover,
+.quick button:hover,
+.pick:hover,
+.switch:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.14), inset 0 1px 0 var(--glass-highlight);
+}
+
+.menu .sheet,
+.suggest {
+  -webkit-backdrop-filter: blur(22px) saturate(1.16);
+  backdrop-filter: blur(22px) saturate(1.16);
+}
+
+.compose {
+  box-shadow: 0 -12px 30px rgb(0 0 0 / 0.14), inset 0 1px 0 var(--glass-highlight);
+}
+
+.compose .row textarea {
+  background: color-mix(in srgb, var(--glass-fill-strong) 88%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.scrim {
+  background: color-mix(in srgb, var(--bg) 64%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(0.9);
+  backdrop-filter: blur(10px) saturate(0.9);
+}
+
+@supports not ((backdrop-filter: blur(1px))) {
+  .chrome, .panel, .rail, .compose, .card, .block.report, .tool, .ask, .sheet, .recent button {
+    background: var(--surface);
+  }
+}
+
+@media (max-width: 860px) {
+  :root { --glass-blur: 12px; }
+  .chrome, .panel, .rail, .compose { -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
+  .blocks { gap: 14px; }
+  .block.prose { padding: 10px 12px; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .chrome, .panel, .rail, .compose, .card, .block.report, .tool, .ask, .sheet, .recent button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+

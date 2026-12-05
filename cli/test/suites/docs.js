@@ -49,8 +49,7 @@ export default function register(test, { assert }) {
   // to users about what this product costs and what leaves their machine, so it is held in
   // place by a test rather than by whoever edits the file next.
   test("the IDE note names only files that exist, and is honest about which travel", async () => {
-    const text = await ideaDoc().catch(() => null);
-    if (!text) return;
+    const text = await ideaDoc();
     const claimed = [...text.matchAll(/`([a-z][a-z0-9-]*\.js)`/g)].map((match) => match[1]);
     assert.ok(claimed.length > 20, "the IDE note should still be reasoning about specific files");
     const present = new Set(await fs.readdir(path.join(ROOT, "src")));
@@ -70,8 +69,6 @@ export default function register(test, { assert }) {
 
   test("the README sends a reader to the IDE note", async () => {
     const text = await readme();
-    const hasIde = await fs.access(path.join(ROOT, "IDE.md")).then(() => true, () => false);
-    if (!hasIde) return;
     assert.ok(text.includes("IDE.md"), "a design note nobody is pointed at is a note nobody reads");
   });
 
