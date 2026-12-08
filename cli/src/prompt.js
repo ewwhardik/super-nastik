@@ -14,9 +14,8 @@ export const PRODUCT = {
   site: "nastik.dev",
   contact: "hardik@nastik.ai",
   // The licence the project actually ships, and the only place this string is written.
-  // LICENSE, package.json and the README all say Apache-2.0; the About card used to say the
-  // opposite, which is the kind of contradiction a reader is right to distrust.
-  licence: "Apache-2.0 licence. Copyright (c) 2026 Nastik AI.",
+  // LICENSE, package.json and the README all state Proprietary; the About card must match them.
+  licence: "Proprietary licence. Copyright (c) 2026 Sai Ram Dash. All rights reserved.",
   // What the company builds, in the order it was built. The About card lists these.
   family: [
     { name: "Nastik Pico", what: "a local chat client in the browser, for models on your own machine" },

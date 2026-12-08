@@ -7,7 +7,7 @@
   "main": "src/main.js",
   "author": "Hardik <hardik@nastik.ai>",
   "publisher": "Nastik AI",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "private": true,
   "scripts": {
     "start": "electron .",
@@ -25,7 +25,7 @@
   "build": {
     "appId": "ai.nastik.supernastik",
     "productName": "Super Nastik",
-    "copyright": "Copyright (c) Nastik AI",
+    "copyright": "Copyright (c) 2026 Sai Ram Dash",
     "files": [
       "src/**/*",
       "ui/**/*"

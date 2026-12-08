@@ -224,7 +224,7 @@ export default function register(test, { assert }) {
     const { ctx } = commandContext();
     const { output } = await quietly(() => handleCommand("/about", ctx));
     assert.match(output, /Nastik AI/);
-    assert.match(output, /Apache-2\.0/);
+    assert.match(output, /Proprietary/);
     assert.match(output, /approval/);
     assert.match(output, /Super Nastik/);
   });

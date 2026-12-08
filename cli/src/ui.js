@@ -334,7 +334,7 @@ export function about({ version = "1.0.0", model = "", provider = "", theme = ""
     "",
     ...keyValue({
       built: "Nastik AI",
-      licence: "Apache-2.0",
+      licence: "Proprietary (All Rights Reserved)",
       home: "https://github.com/nastik-ai",
       node: process.version,
       platform: `${process.platform} ${process.arch}`,

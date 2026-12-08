@@ -124,7 +124,7 @@ async function buildPortable(out, files, version) {
 
   await fs.writeFile(path.join(dir, "README.txt"), [
     `Super Nastik ${version} — portable build`,
-    "Published by Nastik AI. Apache-2.0 licensed.",
+    "Published by Nastik AI. Proprietary — Copyright (c) 2026 Sai Ram Dash. All rights reserved.",
     "",
     WIN
       ? "Run super-nastik.cmd from a terminal, or pass a folder: super-nastik.cmd C:\\path\\to\\project"

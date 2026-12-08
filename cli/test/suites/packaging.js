@@ -15,7 +15,7 @@ export default function register(test, { assert }) {
     assert.ok(!pkg.peerDependencies, "nor may the user be asked to install something themselves");
     assert.ok(!pkg.optionalDependencies);
     assert.equal(pkg.type, "module", "the whole program is ESM");
-    assert.equal(pkg.license, "Apache-2.0");
+    assert.equal(pkg.license, "UNLICENSED");
     assert.equal(pkg.publisher, "Nastik AI", "attribution belongs in the manifest, not only the README");
   });
 
@@ -72,7 +72,7 @@ export default function register(test, { assert }) {
     const source = await read("scripts/build-exe.mjs");
     assert.match(source, /await walk\("src"\)/);
     assert.match(source, /await walk\("bin"\)/);
-    assert.match(source, /"LICENSE"/, "an Apache-2.0 build has to ship its licence");
+    assert.match(source, /"LICENSE"/, "a build has to ship its licence");
     assert.ok(!/walk\("test"\)/.test(source), "the tests are not part of the product");
   });
 
@@ -104,7 +104,7 @@ export default function register(test, { assert }) {
     }
     assert.ok(pkg.files.includes("bin/super-nastik.js"), "the entry script is what bin/ is for");
     assert.ok(pkg.files.some((entry) => entry.startsWith("src/")), "and the sources still ship");
-    assert.ok(pkg.files.includes("LICENSE"), "an Apache-2.0 package carries its licence");
+    assert.ok(pkg.files.includes("LICENSE"), "the package carries its licence");
   });
 
   test("a build skips hidden folders rather than walking into them", async () => {

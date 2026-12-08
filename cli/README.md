@@ -1691,6 +1691,6 @@ the window speaks, the build order, and the risks worth naming.
 
 ## Licence
 
-Apache-2.0.
+Proprietary — All Rights Reserved. Copyright (c) 2026 Sai Ram Dash. See [LICENSE](./LICENSE).
 
 Super Nastik is published by Nastik AI and developed by Hardik.

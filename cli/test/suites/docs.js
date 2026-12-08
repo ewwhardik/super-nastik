@@ -209,6 +209,6 @@ export default function register(test, { assert }) {
   test("the README attributes the product and states its licence", async () => {
     const text = await readme();
     assert.match(text, /Nastik AI/, "the product is built by Nastik AI and the README has to say so");
-    assert.match(text, /\bApache-2\.0\b/);
+    assert.match(text, /\bProprietary\b/);
   });
 }

@@ -46,7 +46,7 @@
   "contributors": [
     "Nastik AI"
   ],
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=18.17"
   },

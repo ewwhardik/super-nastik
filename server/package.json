@@ -1,6 +1,8 @@
 {
   "name": "nastik-ai-server",
   "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
   "description": "Backend for Nastik AI — a local web chat interface for your Ollama model",
   "type": "module",
   "main": "server.js",

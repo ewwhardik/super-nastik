@@ -2,6 +2,7 @@
   "name": "nastik-ai",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Nastik AI workspace checks",
   "scripts": {
     "check": "npm run check:cli && npm run check:app && npm run check:web && npm run check:server",

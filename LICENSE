@@ -1,0 +1,57 @@
+PROPRIETARY SOFTWARE LICENSE
+
+Copyright (c) 2026 Sai Ram Dash. All Rights Reserved.
+
+NOTICE: This Software and all accompanying source code, executables, assets,
+documentation, configuration files, and related materials (collectively, the
+"Software") in this repository (super-nastik / nastik-ai, including cli/,
+app/, server/, public/, tools/, and root workspace files) are the exclusive
+proprietary property of Sai Ram Dash ("Licensor").
+
+1. Reservation of Rights
+   All rights, title, and interest in and to the Software are owned exclusively
+   by the Licensor and are protected by applicable copyright and intellectual
+   property laws. Except as expressly granted in a separate written agreement
+   signed by the Licensor, no license or right of any kind is granted to you,
+   whether by implication, estoppel, or otherwise.
+
+2. Restrictions
+   Unless you have obtained prior express written authorization from the
+   Licensor, you may NOT:
+   (a) Access, install, execute, copy, reproduce, store, or transmit the
+       Software, in whole or in part;
+   (b) Modify, adapt, translate, or create derivative works based on the
+       Software;
+   (c) Distribute, publish, publicly display, sublicense, sell, rent, lease,
+       lend, host as a service, or otherwise transfer the Software to any
+       third party;
+   (d) Reverse engineer, decompile, disassemble, or attempt to extract
+       proprietary designs, prompts, or components except to the limited extent
+       expressly permitted by non-waivable applicable law; or
+   (e) Remove, obscure, or alter any copyright, trademark, or proprietary
+       notices contained in or attached to the Software.
+
+3. Authorized Use
+   Where the Licensor has granted written permission, your use is strictly
+   limited to the scope, duration, and conditions specified in that written
+   authorization, and terminates immediately upon any breach of these terms.
+
+4. Third-Party Components
+   Third-party packages listed in package manifests or lockfiles (such as
+   development, desktop packaging, or server dependencies installed under
+   node_modules/) remain governed by their respective third-party licenses.
+   Nothing in those third-party licenses grants any rights in the Software
+   beyond what is stated herein.
+
+5. Disclaimer of Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+
+6. Limitation of Liability
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE
+   LICENSOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+   PUNITIVE, OR CONSEQUENTIAL DAMAGES (INCLUDING, WITHOUT LIMITATION, LOSS OF
+   DATA, LOSS OF PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATING
+   TO THE SOFTWARE OR THE USE OR INABILITY TO USE THE SOFTWARE, EVEN IF ADVISED
+   OF THE POSSIBILITY OF SUCH DAMAGES.
